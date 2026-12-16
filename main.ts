@@ -45,10 +45,20 @@ guard(beats[2] === "named him Gerald", "third beat must be the naming");
 guard(line.endsWith(`${VERDICT}.`), "the bank's verdict must close the line");
 
 // Number anchor: the arithmetic must not add up in the owner's favour.
-// $61 minus a $64 frog minus the overdraft fee is exactly -$38.01, so the
-// balance itself is the evidence, not background colour.
+// Step by step: $61 - $64 = -$3.00 (already overdrawn by the frog alone),
+// then -$3.00 - $35.01 overdraft fee = -$38.01 exactly. So the final
+// balance is not background colour — it is the receipt that convicts him,
+// and the fee is what turns a $3 overspend into a frozen card.
+const EXPECTED_FINAL = -38.01;
 const computed = BALANCE_BEFORE - FROG_PRICE - OVERDRAFT_FEE;
-guard(Math.abs(computed - -38.01) < 1e-9, "balance arithmetic does not land at -38.01");
+guard(Math.abs(computed - EXPECTED_FINAL) < 1e-9, "balance arithmetic does not land at -38.01");
+// The printed balance must be that computed value, formatted to cents,
+// not a hand-typed figure that could drift from the constants above.
+guard(
+  FINAL_BALANCE === `-$${Math.abs(EXPECTED_FINAL).toFixed(2)}`,
+  "printed final balance does not match the computed balance",
+);
+guard(beats.length === 4, "entry must keep its four beats in order");
 guard(FROG_PRICE > BALANCE_BEFORE, "the frog must cost more than the balance");
 guard(
   line.includes(`$${BALANCE_BEFORE}`) && line.includes(`$${FROG_PRICE}`) && line.includes(FINAL_BALANCE),
@@ -56,9 +66,11 @@ guard(
 );
 
 // Final beat: the verdict is the bank immobilizing the owner — denied and
-// frozen — in five words, never the speaker judging himself.
+// frozen — in exactly four words ("dispute denied, card frozen"), never
+// the speaker judging himself. Pinning the count stops a softer, longer
+// verdict from creeping in during a later rewrite.
 const verdictWords = VERDICT.replace(",", "").split(" ");
-guard(verdictWords.length <= 5, "verdict is longer than five words");
+guard(verdictWords.length === 4, "verdict must stay exactly four words");
 guard(verdictWords[verdictWords.length - 1] === "frozen", "verdict must end on the freeze");
 
 // Banned saturated clusters from earlier fields: no generic fraud alert,
